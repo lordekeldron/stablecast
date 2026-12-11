@@ -1,5 +1,8 @@
 "use strict";
 
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
 const POLYGON_CHAIN_ID = "0x89";
 const POLYGON_CHAIN = {
   chainId: POLYGON_CHAIN_ID,
@@ -15,25 +18,24 @@ const TOKENS = {
 const WALLET_KEY = "stablecast:creator-wallet";
 const ALERT_CHANNEL = "stablecast:donation-alerts";
 
-const walletButton = document.querySelector("#wallet-button");
-const walletLabel = document.querySelector("#wallet-label");
-const donationForm = document.querySelector("#donation-form");
-const donateButton = document.querySelector("#donate-button");
-const donateLabel = document.querySelector("#donate-label");
-const customAmount = document.querySelector("#custom-amount");
-const tokenSelect = document.querySelector("#token-select");
-const donationMessage = document.querySelector("#donation-message");
-const recipientWarning = document.querySelector("#recipient-warning");
-const settingsDialog = document.querySelector("#settings-dialog");
-const dialogBackdrop = document.querySelector("#dialog-backdrop");
-const settingsWallet = document.querySelector("#creator-wallet");
-const settingsError = document.querySelector("#settings-error");
-const toast = document.querySelector("#toast");
-const chatMessages = document.querySelector("#chat-messages");
-
+const donationModal = $("#donation-modal");
+const studioModal = $("#studio-modal");
+const toast = $("#toast");
+const walletButton = $("#connect-wallet");
+const walletLabel = $("#wallet-label");
+const donationForm = $("#donation-form");
+const donationAmount = $("#donation-amount");
+const submitButton = $("#submit-donation");
+const submitLabel = $("#submit-label");
+const tokenSelect = $("#token-select");
+const recipientWarning = $("#recipient-warning");
+const settingsWallet = $("#creator-wallet");
+const settingsError = $("#settings-error");
 let connectedAccount = null;
-let selectedAmount = 5;
 let toastTimer;
+let alertTimer;
+let donationTotal = 128.5;
+let goalRaised = 170;
 let alertChannel = null;
 
 try {
@@ -47,14 +49,6 @@ try {
   console.warn("Os alertas entre abas não estão disponíveis neste navegador.", error);
 }
 
-function getCreatorWallet() {
-  return localStorage.getItem(WALLET_KEY) || "";
-}
-
-function isValidAddress(address) {
-  return /^0x[a-fA-F0-9]{40}$/.test(address);
-}
-
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
@@ -62,78 +56,89 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 3800);
 }
 
-function getAmount() {
-  const custom = customAmount.value.trim();
-  return custom ? Number(custom) : selectedAmount;
+function openModal(modal) {
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  $("input, button, textarea", modal)?.focus();
 }
 
-function updateDonationButton() {
-  const amount = getAmount();
-  const validAmount = Number.isFinite(amount) && amount > 0 && amount <= 1_000_000;
-  const token = tokenSelect.value;
-  donateLabel.textContent = validAmount
-    ? `Apoiar com $${amount.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ${token}`
-    : `Apoiar com ${token}`;
-  recipientWarning.classList.toggle("visible", !isValidAddress(getCreatorWallet()));
-  donateButton.disabled = !validAmount;
+function closeModal(modal) {
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  if (!$(".modal-backdrop.open")) document.body.style.overflow = "";
 }
 
-function openSettings() {
-  settingsWallet.value = getCreatorWallet();
-  settingsError.textContent = "";
-  dialogBackdrop.classList.add("show");
-  settingsDialog.showModal();
-  settingsWallet.focus();
+function isValidAddress(address) {
+  return /^0x[a-fA-F0-9]{40}$/.test(address);
 }
 
-function closeSettings() {
-  if (settingsDialog.open) settingsDialog.close();
-  dialogBackdrop.classList.remove("show");
+function getCreatorWallet() {
+  return localStorage.getItem(WALLET_KEY) || "";
 }
 
 function formatAmount(amount) {
-  return Number(amount).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return Number(amount).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function updateDonationAmount() {
+  const amount = Number(donationAmount.value);
+  const valid = Number.isFinite(amount) && amount >= 0.01 && amount <= 1_000_000;
+  const token = tokenSelect.value;
+  $("#amount-token-label").textContent = token;
+  $("#submit-label").textContent = valid
+    ? `Apoiar com $${formatAmount(amount)} ${token}`
+    : `Apoiar com ${token}`;
+  recipientWarning.classList.toggle("visible", !isValidAddress(getCreatorWallet()));
+  submitButton.disabled = !valid;
 }
 
 function showDonationAlert(donation) {
-  const anonymous = Boolean(donation.anonymous);
-  const donorName = anonymous ? "alguém" : (donation.name || "alguém");
-  document.querySelector("#alert-name").textContent = `${donorName} apoiou a live!`;
-  document.querySelector("#alert-amount").textContent = `+ ${formatAmount(donation.amount)} ${donation.token}`;
-  const alert = document.querySelector("#native-alert");
-  alert.classList.remove("show");
-  void alert.offsetWidth;
-  alert.classList.add("show");
-  clearTimeout(showDonationAlert.timer);
-  showDonationAlert.timer = setTimeout(() => alert.classList.remove("show"), 6000);
-  addDonationToFeed(donation);
+  const alertToggle = $("#alert-toggle");
+  if (!alertToggle.classList.contains("enabled")) return;
+  if (donation.amount < Number($("#alert-threshold").value)) return;
+
+  const donorName = donation.anonymous ? "Apoiador anônimo" : donation.name;
+  $("#alert-message").textContent = `${donorName} enviou ${formatAmount(donation.amount)} ${donation.token}`;
+  $("#alert-note").textContent = donation.message ? `“${donation.message}”` : "“valeu pelo apoio!”";
+  $("#alert-overlay").classList.add("show");
+  clearTimeout(alertTimer);
+  alertTimer = setTimeout(() => $("#alert-overlay").classList.remove("show"), 6000);
 }
 
-function addDonationToFeed(donation) {
-  const item = document.createElement("div");
-  item.className = "donation-item";
-  const avatar = document.createElement("span");
-  avatar.className = "donor-avatar donor-mint";
-  avatar.textContent = donation.anonymous ? "?" : (donation.name || "A").slice(0, 1).toUpperCase();
-  const copy = document.createElement("div");
-  copy.className = "donor-copy";
-  const name = document.createElement("strong");
-  name.textContent = donation.anonymous ? "Apoiador anônimo" : (donation.name || "Apoiador");
-  const message = document.createElement("span");
-  message.textContent = donation.message || "Apoio enviado 💜";
-  copy.append(name, message);
-  const amount = document.createElement("span");
-  amount.className = "donor-amount";
-  amount.append(document.createTextNode(`+$${formatAmount(donation.amount)} `));
-  const token = document.createElement("small");
-  token.textContent = donation.token;
-  amount.append(token);
-  item.append(avatar, copy, amount);
-  document.querySelector("#donation-feed").prepend(item);
+function addDonationEvent(donation) {
+  const eventMessage = document.createElement("div");
+  eventMessage.className = "chat-event";
+  const icon = document.createElement("span");
+  icon.textContent = "✳ ";
+  const donor = document.createElement("b");
+  donor.textContent = donation.anonymous ? "Apoiador anônimo" : donation.name;
+  const details = document.createElement("strong");
+  details.textContent = ` apoiou a stream com $${formatAmount(donation.amount)} ${donation.token}`;
+  eventMessage.append(icon, donor, details);
+  $("#chat-messages").append(eventMessage);
+  $("#chat-messages").scrollTop = $("#chat-messages").scrollHeight;
+}
+
+function recordConfirmedDonation(donation) {
+  donationTotal += donation.amount;
+  goalRaised += donation.amount;
+  $("#total-donations").textContent = `${formatAmount(donationTotal)} USD`;
+  const target = Number($("#goal-target-input").value || 250);
+  const progress = Math.min(100, Math.round((goalRaised / target) * 100));
+  $("#goal-percent").textContent = `${progress}%`;
+  $("#goal-progress").style.width = `${progress}%`;
+  addDonationEvent(donation);
+  showDonationAlert(donation);
+  alertChannel?.postMessage({ type: "confirmed-donation", ...donation });
 }
 
 function encodeTransfer(recipient, amount, decimals) {
-  const [whole, fraction = ""] = amount.toString().split(".");
+  const amountString = String(amount);
+  const [whole, fraction = ""] = amountString.split(".");
   const units = BigInt(whole) * (10n ** BigInt(decimals))
     + BigInt((fraction + "0".repeat(decimals)).slice(0, decimals));
   const addressWord = recipient.slice(2).toLowerCase().padStart(64, "0");
@@ -142,8 +147,7 @@ function encodeTransfer(recipient, amount, decimals) {
 }
 
 async function switchToPolygon(provider) {
-  const chainId = await provider.request({ method: "eth_chainId" });
-  if (chainId === POLYGON_CHAIN_ID) return;
+  if (await provider.request({ method: "eth_chainId" }) === POLYGON_CHAIN_ID) return;
   try {
     await provider.request({
       method: "wallet_switchEthereumChain",
@@ -193,8 +197,7 @@ function displayError(error) {
 
 async function connectWallet() {
   if (!window.ethereum) {
-    showToast("Instale uma carteira compatível com Ethereum, como MetaMask.");
-    return;
+    throw new Error("Instale uma carteira compatível com Ethereum, como MetaMask.");
   }
   const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
   if (!accounts.length) throw new Error("Nenhuma conta foi autorizada.");
@@ -222,41 +225,56 @@ if (window.ethereum?.on) {
   });
 }
 
-document.querySelectorAll(".amount-option").forEach((button) => {
-  button.addEventListener("click", () => {
-    selectedAmount = Number(button.dataset.amount);
-    customAmount.value = "";
-    document.querySelectorAll(".amount-option").forEach((option) => {
-      option.classList.toggle("active", option === button);
-    });
-    updateDonationButton();
+$("#open-donation").addEventListener("click", () => openModal(donationModal));
+$("#open-studio").addEventListener("click", () => {
+  settingsWallet.value = getCreatorWallet();
+  settingsError.textContent = "";
+  openModal(studioModal);
+});
+$$("[data-close-modal]").forEach((button) => {
+  button.addEventListener("click", () => closeModal(button.closest(".modal-backdrop")));
+});
+$$(".modal-backdrop").forEach((backdrop) => {
+  backdrop.addEventListener("click", (event) => {
+    if (event.target === backdrop) closeModal(backdrop);
   });
 });
-customAmount.addEventListener("input", () => {
-  document.querySelectorAll(".amount-option").forEach((option) => option.classList.remove("active"));
-  updateDonationButton();
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") $$(".modal-backdrop.open").forEach(closeModal);
 });
-tokenSelect.addEventListener("change", () => {
-  document.querySelector(".token-symbol").textContent = tokenSelect.value === "USDC" ? "＄" : "₮";
-  document.querySelector(".token-symbol").classList.toggle("usdc-symbol", tokenSelect.value === "USDC");
-  updateDonationButton();
+
+$$(".preset-button[data-amount]").forEach((button) => {
+  button.addEventListener("click", () => {
+    donationAmount.value = button.dataset.amount;
+    $$(".preset-button").forEach((preset) => preset.classList.remove("active"));
+    button.classList.add("active");
+    updateDonationAmount();
+  });
 });
-donationMessage.addEventListener("input", () => {
-  document.querySelector("#message-count").textContent = `${donationMessage.value.length}/140`;
+$(".custom-preset").addEventListener("click", () => {
+  donationAmount.focus();
+  donationAmount.select();
+  $$(".preset-button").forEach((preset) => preset.classList.remove("active"));
 });
+donationAmount.addEventListener("input", updateDonationAmount);
+tokenSelect.addEventListener("change", updateDonationAmount);
 
 donationForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const amount = getAmount();
+  if (!donationForm.reportValidity()) return;
+
+  const amountText = donationAmount.value.trim();
+  const amount = Number(amountText);
   const recipient = getCreatorWallet();
   const tokenName = tokenSelect.value;
-  if (!isValidAddress(recipient)) {
-    openSettings();
-    settingsError.textContent = "Configure um endereço de carteira Polygon válido antes de receber apoios.";
+  if (!/^\d+(\.\d{1,2})?$/.test(amountText) || !Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {
+    showToast("Informe um valor válido, com até duas casas decimais.");
     return;
   }
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000 || !/^\d+(\.\d{1,2})?$/.test(String(amount))) {
-    showToast("Informe um valor válido, com até duas casas decimais.");
+  if (!isValidAddress(recipient)) {
+    closeModal(donationModal);
+    $("#open-studio").click();
+    settingsError.textContent = "Configure uma carteira Polygon válida antes de receber apoios.";
     return;
   }
   if (!window.ethereum) {
@@ -264,18 +282,18 @@ donationForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  donateButton.disabled = true;
-  donateLabel.textContent = "Conecte sua carteira…";
+  submitButton.disabled = true;
+  const originalLabel = submitLabel.textContent;
   try {
     if (!connectedAccount) await connectWallet();
     await switchToPolygon(window.ethereum);
-    const currentAccounts = await window.ethereum.request({ method: "eth_accounts" });
-    if (!currentAccounts.includes(connectedAccount)) {
+    const accounts = await window.ethereum.request({ method: "eth_accounts" });
+    if (!accounts.includes(connectedAccount)) {
       connectedAccount = null;
       await connectWallet();
     }
 
-    donateLabel.textContent = "Confirme na sua carteira…";
+    submitLabel.textContent = "Confirme na sua carteira…";
     const token = TOKENS[tokenName];
     const transactionHash = await window.ethereum.request({
       method: "eth_sendTransaction",
@@ -283,35 +301,34 @@ donationForm.addEventListener("submit", async (event) => {
         from: connectedAccount,
         to: token.address,
         value: "0x0",
-        data: encodeTransfer(recipient, amount, token.decimals)
+        data: encodeTransfer(recipient, amountText, token.decimals)
       }]
     });
-    donateLabel.textContent = "Aguardando confirmação…";
+    submitLabel.textContent = "Aguardando confirmação…";
     showToast(`Transação enviada: ${transactionHash.slice(0, 10)}…`);
     await waitForReceipt(window.ethereum, transactionHash);
 
     const donation = {
       amount,
       token: tokenName,
-      message: donationMessage.value.trim(),
-      anonymous: document.querySelector("#anonymous").checked,
+      message: $("#donation-note").value.trim(),
+      anonymous: $("#anonymous").checked,
       name: `${connectedAccount.slice(0, 6)}…${connectedAccount.slice(-4)}`,
       transactionHash
     };
-    showDonationAlert(donation);
-    if (alertChannel) alertChannel.postMessage({ type: "confirmed-donation", ...donation });
+    recordConfirmedDonation(donation);
+    closeModal(donationModal);
+    $("#donation-note").value = "";
     showToast(`Apoio de $${formatAmount(amount)} ${tokenName} confirmado na Polygon!`);
-    donationMessage.value = "";
-    document.querySelector("#message-count").textContent = "0/140";
   } catch (error) {
     showToast(displayError(error));
   } finally {
-    updateDonationButton();
+    submitLabel.textContent = originalLabel;
+    updateDonationAmount();
   }
 });
 
-document.querySelector("#streamer-mode").addEventListener("click", openSettings);
-document.querySelector("#save-settings").addEventListener("click", () => {
+$("#save-settings").addEventListener("click", () => {
   const address = settingsWallet.value.trim();
   if (!isValidAddress(address)) {
     settingsError.textContent = "Insira um endereço EVM válido (42 caracteres, começando com 0x).";
@@ -319,68 +336,123 @@ document.querySelector("#save-settings").addEventListener("click", () => {
     return;
   }
   localStorage.setItem(WALLET_KEY, address);
-  closeSettings();
-  updateDonationButton();
+  settingsError.textContent = "";
+  closeModal(studioModal);
+  updateDonationAmount();
   showToast("Carteira de recebimento salva neste navegador.");
 });
-settingsDialog.addEventListener("close", () => dialogBackdrop.classList.remove("show"));
-dialogBackdrop.addEventListener("click", closeSettings);
 
-document.querySelector("#chat-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const input = document.querySelector("#chat-input");
+$("#follow-button").addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  const following = button.classList.toggle("following");
+  button.innerHTML = following ? "✓ Seguindo" : "<span>＋</span> Seguir";
+  showToast(following ? "Você está seguindo marina.eth." : "Você deixou de seguir marina.eth.");
+});
+
+$("#share-stream").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    showToast("Link da transmissão copiado.");
+  } catch {
+    showToast("Compartilhamento demonstrativo: stablecast/live/marina.eth");
+  }
+});
+
+$("#send-chat").addEventListener("click", sendChatMessage);
+$("#chat-input").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") sendChatMessage();
+});
+function sendChatMessage() {
+  const input = $("#chat-input");
   const text = input.value.trim();
   if (!text) return;
-  const message = document.createElement("p");
-  const time = document.createElement("span");
-  time.className = "chat-time";
-  time.textContent = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date());
-  const name = document.createElement("strong");
-  name.className = "chat-purple";
-  name.textContent = connectedAccount ? `${connectedAccount.slice(0, 6)}…` : "você";
-  message.append(time, name, document.createTextNode(text));
-  chatMessages.append(message);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  const message = document.createElement("div");
+  message.className = "chat-message";
+  const user = document.createElement("span");
+  user.className = "chat-user green-text";
+  user.textContent = connectedAccount ? `${connectedAccount.slice(0, 6)}…` : "visitante";
+  const colon = document.createElement("span");
+  colon.className = "chat-colon";
+  colon.textContent = ":";
+  message.append(user, colon, document.createTextNode(` ${text}`));
+  $("#chat-messages").append(message);
+  $("#chat-messages").scrollTop = $("#chat-messages").scrollHeight;
   input.value = "";
+}
+$("#emoji-button").addEventListener("click", () => {
+  const input = $("#chat-input");
+  input.value += " ✨";
+  input.focus();
 });
 
-document.querySelector("#follow-button").addEventListener("click", (event) => {
+$("#alert-toggle").addEventListener("click", (event) => {
   const button = event.currentTarget;
-  const following = button.dataset.following !== "true";
-  button.dataset.following = String(following);
-  button.innerHTML = following ? "✓ Seguindo" : "<span>+</span> Seguir";
-  showToast(following ? "Você está seguindo @lia.codes." : "Você deixou de seguir @lia.codes.");
+  const enabled = button.classList.toggle("enabled");
+  button.setAttribute("aria-checked", String(enabled));
+});
+$("#preview-alert").addEventListener("click", () => {
+  $("#alert-message").textContent = "pixelpanda enviou $10.00 USDC";
+  $("#alert-note").textContent = "“essa ideia vai longe!”";
+  $("#alert-overlay").classList.add("show");
+  clearTimeout(alertTimer);
+  alertTimer = setTimeout(() => $("#alert-overlay").classList.remove("show"), 6000);
 });
 
-document.querySelector("#sound-button").addEventListener("click", () => {
-  showToast("Esta transmissão demonstrativa não possui áudio.");
+$$(".studio-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    $$(".studio-tab").forEach((item) => item.classList.toggle("active", item === tab));
+    $("#alerts-pane").classList.toggle("hidden", tab.dataset.studioTab !== "alerts");
+    $("#goal-pane").classList.toggle("hidden", tab.dataset.studioTab !== "goal");
+  });
 });
-document.querySelector("#fullscreen-button").addEventListener("click", async () => {
-  const frame = document.querySelector(".video-frame");
+$("#save-goal").addEventListener("click", () => {
+  const target = Number($("#goal-target-input").value);
+  if (!Number.isFinite(target) || target <= 0) {
+    showToast("Informe uma meta maior que zero USDC.");
+    return;
+  }
+  const title = $("#goal-title-input").value.trim() || "Meta da live";
+  const progress = Math.min(100, Math.round((goalRaised / target) * 100));
+  $(".goal-heading span").textContent = `Meta: ${title}`;
+  $("#goal-percent").textContent = `${progress}%`;
+  $("#goal-progress").style.width = `${progress}%`;
+  closeModal(studioModal);
+  showToast("Meta da live atualizada.");
+});
+
+$("#play-button").addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  const playing = button.textContent.trim() === "Ⅱ";
+  button.textContent = playing ? "▶" : "Ⅱ";
+  button.setAttribute("aria-label", playing ? "Retomar transmissão" : "Pausar transmissão");
+  showToast(playing ? "Prévia pausada." : "Prévia retomada.");
+});
+$("#fullscreen-button").addEventListener("click", async () => {
+  const frame = $("#video-frame");
   try {
     if (!document.fullscreenElement) await frame.requestFullscreen();
     else await document.exitFullscreen();
   } catch (error) {
-    showToast(`Não foi possível abrir tela cheia: ${error.message}`);
+    showToast(`Tela cheia não está disponível: ${error.message}`);
   }
 });
-document.querySelector("#mobile-menu").addEventListener("click", () => {
-  document.querySelector("#sidebar").classList.toggle("mobile-open");
+
+$$(".category-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    $$(".category-chip").forEach((item) => item.classList.toggle("selected", item === chip));
+  });
 });
-document.querySelector(".explore-button").addEventListener("click", () => {
-  showToast("Você está vendo uma transmissão ao vivo.");
+$$(".side-link[data-view]").forEach((link) => {
+  link.addEventListener("click", () => {
+    $$(".side-link[data-view]").forEach((item) => item.classList.toggle("active", item === link));
+    if (link.dataset.view !== "discover") showToast(`${link.textContent.trim()} estará disponível em breve.`);
+  });
 });
-document.querySelector(".all-donations").addEventListener("click", () => {
-  showToast("Os apoios confirmados nesta sessão aparecem aqui.");
-});
-document.querySelector(".notification-button").addEventListener("click", () => {
-  showToast("As notificações de apoio aparecem sobre a transmissão.");
-});
-document.querySelector(".tiny-add").addEventListener("click", openSettings);
+$("#leaderboard-button").addEventListener("click", () => showToast("A lista de apoiadores será exibida nesta área."));
 
 if (window.ethereum?.selectedAddress) {
   connectedAccount = window.ethereum.selectedAddress;
   walletLabel.textContent = `${connectedAccount.slice(0, 6)}…${connectedAccount.slice(-4)}`;
   walletButton.classList.add("connected");
 }
-updateDonationButton();
+updateDonationAmount();

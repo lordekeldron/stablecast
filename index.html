@@ -1,172 +1,223 @@
 <!doctype html>
 <html lang="pt-BR">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0c0d12">
-    <meta name="description" content="Stablecast — lives e doações em stablecoins, com alertas nativos.">
-    <title>Stablecast — lives com apoio em stablecoin</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11120f" />
+    <meta
+      name="description"
+      content="Stablecast: livestreams com doações em stablecoin e alertas nativos para streamers."
+    />
+    <title>Stablecast — ao vivo com impacto</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
   </head>
   <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Stablecast início">
+        <span class="brand-mark" aria-hidden="true">s</span>
+        <span>stable<span class="brand-light">cast</span></span>
+      </a>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+        <input id="search-input" type="search" placeholder="Buscar streamers, jogos..." />
+        <kbd>⌘ K</kbd>
+      </label>
+      <div class="top-actions">
+        <button class="icon-button notification-button" aria-label="Notificações">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+          <span class="notification-dot"></span>
+        </button>
+        <button class="wallet-button" id="connect-wallet" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="3"></rect><path d="M3 10h18M16 15h.01"></path><path d="M6 6V4a2 2 0 0 1 2-2h10"></path></svg>
+          <span id="wallet-label">Conectar carteira</span>
+        </button>
+        <button class="avatar user-avatar" aria-label="Perfil de usuário">M</button>
+      </div>
+    </header>
+
     <div class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="#" aria-label="Stablecast início">
-          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span>stable<span class="brand-light">cast</span></span>
-        </a>
-        <div class="topbar-center"><span class="status-dot"></span> A nova casa das lives onchain</div>
-        <div class="topbar-actions">
-          <button class="icon-button notification-button" type="button" aria-label="Notificações">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-            <span class="notification-dot"></span>
-          </button>
-          <button class="wallet-button" id="wallet-button" type="button">
-            <span class="wallet-indicator"></span><span id="wallet-label">Conectar carteira</span>
-          </button>
-          <button class="mobile-menu icon-button" id="mobile-menu" type="button" aria-label="Abrir menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <aside class="sidebar">
+        <div class="side-section">
+          <span class="side-label">MENU</span>
+          <button class="side-link active" data-view="discover"><span class="side-icon">◈</span>Descobrir</button>
+          <button class="side-link" data-view="following"><span class="side-icon">♡</span>Seguindo <span class="side-count">4</span></button>
+          <button class="side-link" data-view="categories"><span class="side-icon">▦</span>Categorias</button>
+        </div>
+        <div class="side-section followed-section">
+          <div class="side-heading"><span class="side-label">AO VIVO</span><span class="live-count">12</span></div>
+          <button class="channel-link"><span class="avatar channel-avatar avatar-purple">L</span><span class="channel-copy"><b>luna.exe</b><small>Just Chatting</small></span><span class="live-pip"></span></button>
+          <button class="channel-link"><span class="avatar channel-avatar avatar-orange">R</span><span class="channel-copy"><b>rafa_builds</b><small>Desenvolvimento</small></span><span class="live-pip"></span></button>
+          <button class="channel-link"><span class="avatar channel-avatar avatar-blue">N</span><span class="channel-copy"><b>nina.wav</b><small>Música</small></span><span class="live-pip"></span></button>
+          <button class="channel-link"><span class="avatar channel-avatar avatar-pink">C</span><span class="channel-copy"><b>caio.gg</b><small>Valorant</small></span><span class="live-pip"></span></button>
+        </div>
+        <div class="sidebar-bottom">
+          <div class="network-status"><span class="status-pip"></span><span>Polygon network</span><span class="status-live">●</span></div>
+          <button class="side-link creator-link" id="open-studio"><span class="side-icon">✳</span>Studio do streamer</button>
+          <div class="sidebar-user"><span class="avatar user-avatar">M</span><span><b>marina.eth</b><small>Conta conectada</small></span><button aria-label="Mais opções">···</button></div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="spark">✳</span> STREAMING, COM PROPÓSITO</div>
+            <h1>Onde a comunidade <span>acontece.</span></h1>
+            <p>Assista ao vivo. Apoie direto. Sem fronteiras.</p>
+          </div>
+          <button class="outline-button" id="share-stream">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"></path></svg>
+            Compartilhar
           </button>
         </div>
-      </header>
 
-      <div class="layout">
-        <aside class="sidebar" id="sidebar">
-          <div class="sidebar-nav">
-            <a class="nav-item active" href="#live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 10 6-10 6z"/><circle cx="12" cy="12" r="10"/></svg><span>Explorar</span></a>
-            <a class="nav-item" href="#live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"/></svg><span>Seguindo</span></a>
-          </div>
-          <div class="sidebar-divider"></div>
-          <div class="sidebar-heading"><span>SEUS CANAIS</span><button type="button" class="tiny-add" aria-label="Adicionar canal">+</button></div>
-          <a class="channel-item selected" href="#live">
-            <span class="channel-avatar avatar-lia">L<span class="online-indicator"></span></span>
-            <span class="channel-copy"><strong>lia.codes</strong><small>Construindo em público</small></span>
-            <span class="live-pill">LIVE</span>
-          </a>
-          <a class="channel-item" href="#live">
-            <span class="channel-avatar avatar-raf">R<span class="online-indicator"></span></span>
-            <span class="channel-copy"><strong>rafadefi</strong><small>DeFi sem mistério</small></span>
-            <span class="live-pill">LIVE</span>
-          </a>
-          <a class="channel-item" href="#live">
-            <span class="channel-avatar avatar-mika">M</span>
-            <span class="channel-copy"><strong>mikastudio</strong><small>Arte &amp; criação</small></span>
-          </a>
-          <div class="sidebar-divider"></div>
-          <div class="sidebar-heading"><span>EM ALTA</span><span class="trending-icon">↗</span></div>
-          <div class="trend-card"><span class="trend-tag"># BUILDINPUBLIC</span><strong>Feito ao vivo.<br>Valorizado na hora.</strong><span>12 streamers agora</span></div>
-          <div class="sidebar-bottom">
-            <div class="chain-chip"><span class="polygon-icon">⬡</span> Polygon <span class="chain-live"></span></div>
-            <button type="button" class="streamer-mode" id="streamer-mode"><span class="mode-icon">✳</span> Modo streamer <span class="mode-arrow">↗</span></button>
-            <p>© 2025 stablecast<br><span>Lives que valem a pena.</span></p>
-          </div>
-        </aside>
+        <div class="category-row" aria-label="Categorias">
+          <button class="category-chip selected">Para você</button>
+          <button class="category-chip">Just Chatting</button>
+          <button class="category-chip">Gaming</button>
+          <button class="category-chip">Música</button>
+          <button class="category-chip">Criatividade</button>
+          <button class="category-chip">Web3</button>
+          <button class="category-chip category-more">Todas <span>⌄</span></button>
+        </div>
 
-        <main class="main-content" id="live">
-          <div class="content-heading">
-            <div><span class="eyebrow"><span class="live-dot"></span> AO VIVO AGORA</span><h1>Um lugar para criar <span>em tempo real.</span></h1></div>
-            <button type="button" class="explore-button">Explorar lives <span>↗</span></button>
-          </div>
-
-          <div class="stream-grid">
-            <section class="stream-column" aria-label="Transmissão ao vivo">
-              <div class="video-frame">
-                <div class="video-glow"></div>
-                <div class="video-topline"><span class="live-label"><span></span> AO VIVO</span><span class="viewer-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg> 1.284</span></div>
-                <div class="video-scene">
-                  <div class="scene-orb orb-one"></div><div class="scene-orb orb-two"></div>
-                  <div class="scene-window">
-                    <div class="window-bar"><span></span><span></span><span></span><b>stablecast / studio</b></div>
-                    <div class="window-code"><span class="code-muted">01</span> <span class="code-purple">const</span> <span class="code-blue">future</span> = <span class="code-green">"open"</span>;<br><span class="code-muted">02</span> <span class="code-purple">await</span> <span class="code-blue">build</span>({ <span class="code-green">together</span>: <span class="code-orange">true</span> });<br><span class="code-muted">03</span> <span class="code-muted">// ideias viram produto aqui</span><span class="cursor">▍</span></div>
-                    <div class="window-status"><span class="status-ready"></span> dev server running <span>localhost:3000</span></div>
-                  </div>
-                  <div class="scene-caption"><span class="caption-line"></span><span>FEITO AO VIVO, COM A COMUNIDADE</span></div>
-                </div>
-                <div class="video-bottomline"><span>Transmissão demonstrativa</span><button type="button" id="sound-button" class="sound-button" aria-label="Ativar som">◖</button><button type="button" id="fullscreen-button" class="fullscreen-button" aria-label="Tela cheia">⛶</button></div>
-                <div class="native-alert" id="native-alert" role="status" aria-live="polite">
-                  <div class="alert-icon">✦</div><div><strong id="alert-name">alguém apoiou a live!</strong><span id="alert-amount">+ 5.00 USDC</span></div><div class="alert-confetti">✳</div>
-                </div>
+        <section class="stream-layout" aria-label="Transmissão ao vivo">
+          <div class="stream-column">
+            <div class="video-frame" id="video-frame">
+              <div class="video-grid"></div>
+              <div class="stage-glow glow-one"></div>
+              <div class="stage-glow glow-two"></div>
+              <div class="stage-grain"></div>
+              <div class="scene-top">
+                <span class="live-badge"><span></span> AO VIVO</span>
+                <span class="viewer-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path><circle cx="12" cy="12" r="3"></circle></svg> 2.4k</span>
               </div>
-
-              <div class="stream-info">
-                <div class="streamer-row">
-                  <div class="streamer-avatar">L<span></span></div>
-                  <div class="streamer-details"><div class="streamer-name">Lia Martins <span class="verified">✓</span></div><div class="streamer-handle">@lia.codes <span class="dot-separator">·</span> <span class="category">Tecnologia &amp; programação</span></div></div>
-                  <button type="button" class="follow-button" id="follow-button"><span>+</span> Seguir</button>
-                </div>
-                <h2>Construindo uma plataforma ao vivo ✦ — do zero ao primeiro deploy</h2>
-                <div class="stream-tags"><span>#buildinpublic</span><span>#webdev</span><span>#opensource</span></div>
-                <div class="stream-stats"><span><i class="stat-dot"></i> 1.284 assistindo</span><span>⏱ Ao vivo há 2h 14min</span><span class="stream-latency">⚡ baixa latência</span></div>
+              <div class="stream-scene">
+                <div class="scene-orbit orbit-a"></div><div class="scene-orbit orbit-b"></div>
+                <div class="scene-label"><span class="scene-dot"></span> ESTÚDIO 04 <span class="scene-divider">/</span> TRANSMISSÃO CRIATIVA</div>
+                <div class="host-silhouette"><div class="host-head"></div><div class="host-body"></div><div class="host-light"></div></div>
+                <div class="scene-title"><small>MARINA APRESENTA</small><strong>BUILDING<br /><i>IN PUBLIC</i></strong><span>criando coisas, ao vivo.</span></div>
+                <div class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
               </div>
-
-              <div class="chat-panel">
-                <div class="panel-heading"><div><span class="heading-dot"></span> Chat da comunidade <span class="chat-count">1.284</span></div><button type="button" aria-label="Mais opções">···</button></div>
-                <div class="chat-messages" id="chat-messages">
-                  <p><span class="chat-time">20:41</span><strong class="chat-purple">pixel_pedro</strong> essa UI tá ficando linda 🔥</p>
-                  <p><span class="chat-time">20:42</span><strong class="chat-blue">bia.eth</strong> deploy quando?? 👀</p>
-                  <p><span class="chat-time">20:43</span><strong class="chat-green">devnando</strong> <span class="chat-mod">MOD</span> salve galera, bem-vindos!</p>
-                  <p><span class="chat-time">20:44</span><strong class="chat-orange">marina.builds</strong> construindo junto 🚀</p>
-                </div>
-                <form id="chat-form" class="chat-form"><input id="chat-input" type="text" maxlength="160" placeholder="Diga algo legal..." aria-label="Mensagem do chat"><button type="submit" aria-label="Enviar mensagem">↑</button></form>
+              <div class="scene-bottom">
+                <div class="now-playing"><span class="sound-icon">♫</span><span><b>Midnight City</b><small>M83 · Hurry Up, We're Dreaming</small></span></div>
+                <div class="quality-badge">1080p <span>⌄</span></div>
               </div>
-            </section>
+              <div class="alert-overlay" id="alert-overlay" aria-live="polite">
+                <div class="alert-star">✳</div>
+                <div><small>NOVA DOAÇÃO</small><strong id="alert-message">0xmarina enviou 10 USDC</strong><span id="alert-note">“essa ideia vai longe!”</span></div>
+              </div>
+              <div class="video-controls">
+                <button class="control-button" id="play-button" aria-label="Pausar transmissão">Ⅱ</button>
+                <span class="control-time">AO VIVO <i></i></span>
+                <div class="control-spacer"></div>
+                <button class="control-button" aria-label="Volume">◖</button>
+                <button class="control-button" aria-label="Tela cheia" id="fullscreen-button">⛶</button>
+              </div>
+            </div>
 
-            <aside class="right-column" aria-label="Apoiar streamer">
-              <section class="support-card">
-                <div class="support-heading"><div><span class="support-icon">✳</span><div><h2>Apoie a Lia</h2><p>Seu apoio chega direto a quem cria.</p></div></div><span class="instant-badge"><span></span> INSTANTÂNEO</span></div>
-                <div class="support-divider"></div>
-                <form id="donation-form">
-                  <label class="field-label">QUANTO VOCÊ QUER ENVIAR?</label>
-                  <div class="amount-options" role="group" aria-label="Valor da doação">
-                    <button class="amount-option" type="button" data-amount="2">$2</button><button class="amount-option active" type="button" data-amount="5">$5</button><button class="amount-option" type="button" data-amount="10">$10</button><button class="amount-option" type="button" data-amount="25">$25</button>
-                  </div>
-                  <div class="custom-amount"><span>$</span><input id="custom-amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" placeholder="Outro valor"><span class="amount-usd">USD</span></div>
-                  <label class="field-label token-label" for="token-select">MOEDA</label>
-                  <div class="token-select-wrap"><span class="token-symbol usdc-symbol">＄</span><select id="token-select" aria-label="Moeda de doação"><option value="USDC">USDC <span>· USD Coin</span></option><option value="USDT">USDT · Tether USD</option></select><span class="select-chevron">⌄</span></div>
-                  <div class="network-note"><span class="polygon-icon">⬡</span> Polygon <span class="note-separator">·</span> taxa de rede baixa <span class="fee-info" title="A taxa de rede é cobrada pela Polygon, não pela Stablecast.">ⓘ</span></div>
-                  <label class="field-label message-label" for="donation-message">DEIXE UMA MENSAGEM <span>(OPCIONAL)</span></label>
-                  <textarea id="donation-message" maxlength="140" rows="2" placeholder="Escreva algo legal... ✨"></textarea>
-                  <div class="donation-meta"><label class="anonymous-label"><input id="anonymous" type="checkbox"><span class="custom-checkbox"></span> Apoiar anonimamente</label><span id="message-count">0/140</span></div>
-                  <div id="recipient-warning" class="recipient-warning">Streamer ainda não configurou a carteira de recebimento.</div>
-                  <button class="donate-button" id="donate-button" type="submit"><span>✦</span> <span id="donate-label">Apoiar com $5 USDC</span><span class="button-arrow">→</span></button>
-                  <p class="secure-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg> Envio direto para a carteira do streamer</p>
-                </form>
-              </section>
-
-              <section class="recent-support">
-                <div class="recent-heading"><h3>Apoios recentes</h3><span class="recent-live"><i></i> AO VIVO</span></div>
-                <div id="donation-feed" class="donation-feed">
-                  <div class="donation-item"><span class="donor-avatar donor-mint">P</span><div class="donor-copy"><strong>pedro.eth</strong><span>essa feature merece ✨</span></div><span class="donor-amount">+$10 <small>USDC</small></span></div>
-                  <div class="donation-item"><span class="donor-avatar donor-pink">M</span><div class="donor-copy"><strong>maria.builds</strong><span>vai com tudo! 🚀</span></div><span class="donor-amount">+$5 <small>USDC</small></span></div>
-                  <div class="donation-item"><span class="donor-avatar donor-yellow">D</span><div class="donor-copy"><strong>dev_anon</strong><span>criando junto 💜</span></div><span class="donor-amount">+$2 <small>USDC</small></span></div>
-                </div>
-                <button class="all-donations" type="button">Ver todos os apoios <span>→</span></button>
-              </section>
-
-              <section class="creator-tip"><span class="tip-icon">✦</span><p><strong>Criadores primeiro.</strong><br>Sem taxas de plataforma. Seu apoio vai direto pra carteira do streamer.</p></section>
-            </aside>
+            <div class="stream-details">
+              <div class="streamer-info">
+                <div class="avatar streamer-avatar">M<span class="verified">✓</span></div>
+                <div class="streamer-copy"><h2>marina.eth <span class="verified-tag">✦ verificada</span></h2><p>Construindo em público e conversando sobre o futuro da internet.</p><div class="stream-tags"><span>Desenvolvimento</span><span>Comunidade</span><span>Português</span></div></div>
+              </div>
+              <div class="stream-actions">
+                <button class="follow-button" id="follow-button"><span>＋</span> Seguir</button>
+                <button class="donate-button" id="open-donation"><span class="donate-symbol">✳</span> Doar USDC <span class="button-arrow">↗</span></button>
+              </div>
+            </div>
+            <div class="stream-stats">
+              <div><span class="stat-icon">◉</span><b>2.4k</b><small>assistindo</small></div>
+              <div><span class="stat-icon lime">✳</span><b id="total-donations">128.50 USDC</b><small>arrecadados hoje</small></div>
+              <div class="goal-stat"><div class="goal-heading"><span>Meta: novo microfone</span><b id="goal-percent">68%</b></div><div class="goal-track"><span id="goal-progress"></span></div></div>
+              <button class="all-time-link" id="leaderboard-button">Ver apoiadores <span>→</span></button>
+            </div>
           </div>
-          <footer class="mobile-footer">Stablecast — lives que valem a pena.</footer>
-        </main>
-      </div>
 
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>
-      <dialog class="settings-dialog" id="settings-dialog">
-        <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Fechar">×</button></form>
-        <div class="dialog-icon">✳</div><span class="eyebrow">PAINEL DO CRIADOR</span><h2>Configure seus apoios</h2>
-        <p>Escolha a carteira que receberá as doações em USDC e USDT na rede Polygon.</p>
-        <label class="field-label" for="creator-wallet">CARTEIRA POLYGON</label>
-        <input id="creator-wallet" class="settings-input" type="text" spellcheck="false" placeholder="0x...">
-        <div id="settings-error" class="settings-error"></div>
-        <div class="alert-preview"><span class="preview-spark">✦</span><span><strong>Alertas de apoio nativos</strong><small>Prévia automática ao confirmar uma doação</small></span><span class="toggle-on">●</span></div>
-        <button id="save-settings" class="donate-button settings-save" type="button">Salvar configuração <span class="button-arrow">→</span></button>
-        <p class="settings-footnote">Neste protótipo, a configuração fica salva neste navegador.</p>
-      </dialog>
-      <div class="dialog-backdrop" id="dialog-backdrop"></div>
+          <aside class="chat-panel">
+            <div class="chat-header"><div><span class="chat-live-dot"></span><b>Chat ao vivo</b></div><button class="chat-more" aria-label="Opções do chat">···</button></div>
+            <div class="chat-subhead"><span>Comunidade</span><span>2.4k aqui</span></div>
+            <div class="chat-messages" id="chat-messages" aria-live="polite">
+              <div class="chat-system"><span>✦</span> Bem-vindo ao chat! Seja gentil e divirta-se.</div>
+              <div class="chat-message"><span class="chat-user purple-text">pixelpanda</span><span class="chat-colon">:</span> esse layout tá ficando incrível ✨</div>
+              <div class="chat-message"><span class="chat-user orange-text">rafa_builds</span><span class="chat-colon">:</span> no ar em qual chain?</div>
+              <div class="chat-message"><span class="chat-user blue-text">devlucas</span><span class="chat-colon">:</span> Polygon, gas baixo 🙌</div>
+              <div class="chat-message"><span class="chat-user pink-text">luna.exe</span><span class="chat-colon">:</span> cheguei agora, oi gente!</div>
+              <div class="chat-event"><span>✳</span> <b>0xmarina</b> apoiou a stream com <strong>5 USDC</strong></div>
+              <div class="chat-message"><span class="chat-user green-text">nftnina</span><span class="chat-colon">:</span> doações chegando lisinho</div>
+              <div class="chat-message"><span class="chat-user purple-text">pixelpanda</span><span class="chat-colon">:</span> adoro que não precisa de cartão</div>
+              <div class="chat-message"><span class="chat-user orange-text">rafa_builds</span><span class="chat-colon">:</span> ship it! 🚀</div>
+            </div>
+            <div class="chat-composer">
+              <div class="chat-input-wrap"><input id="chat-input" type="text" placeholder="Envie uma mensagem..." maxlength="180" /><button id="emoji-button" aria-label="Adicionar emoji">☺</button></div>
+              <div class="composer-footer"><span>Seja respeitoso com a comunidade.</span><button id="send-chat" aria-label="Enviar mensagem">↑</button></div>
+            </div>
+          </aside>
+        </section>
+
+        <section class="below-stream">
+          <div class="section-title"><div><span class="eyebrow">MAIS PARA ASSISTIR</span><h2>Streams em destaque</h2></div><button class="text-button">Explorar tudo <span>→</span></button></div>
+          <div class="featured-grid">
+            <article class="featured-card"><div class="featured-thumb thumb-lilac"><span class="thumb-live"><i></i> AO VIVO</span><span class="thumb-art">୨୧</span><span class="thumb-viewers">1.2k assistindo</span></div><div class="featured-meta"><span class="avatar mini-avatar avatar-purple">L</span><div><b>luna.exe</b><small>conversas depois da meia-noite ☾</small></div><span class="featured-category">Just Chatting</span></div></article>
+            <article class="featured-card"><div class="featured-thumb thumb-sunset"><span class="thumb-live"><i></i> AO VIVO</span><span class="thumb-art code-art">&lt;/&gt;</span><span class="thumb-viewers">856 assistindo</span></div><div class="featured-meta"><span class="avatar mini-avatar avatar-orange">R</span><div><b>rafa_builds</b><small>Construindo um app do zero</small></div><span class="featured-category">Dev</span></div></article>
+            <article class="featured-card"><div class="featured-thumb thumb-night"><span class="thumb-live"><i></i> AO VIVO</span><span class="thumb-art music-art">♫</span><span class="thumb-viewers">642 assistindo</span></div><div class="featured-meta"><span class="avatar mini-avatar avatar-blue">N</span><div><b>nina.wav</b><small>lofi + beats ao vivo 🎹</small></div><span class="featured-category">Música</span></div></article>
+          </div>
+        </section>
+        <footer class="footer"><span>© 2025 stablecast</span><span>Feito para comunidades, não para intermediários.</span><span>USDC e USDT na Polygon <i class="status-pip"></i></span></footer>
+      </main>
     </div>
-    <script src="app.js"></script>
+
+    <div class="modal-backdrop" id="donation-modal" aria-hidden="true">
+      <section class="modal donation-modal" role="dialog" aria-modal="true" aria-labelledby="donation-title">
+        <button class="modal-close" data-close-modal aria-label="Fechar">×</button>
+        <div class="modal-kicker"><span>✳</span> APOIO DIRETO AO CRIADOR</div>
+        <h2 id="donation-title">Faça essa live <em>acontecer.</em></h2>
+        <p class="modal-description">Sua doação chega direto à carteira da marina.eth. Sem intermediários.</p>
+        <form id="donation-form">
+          <label class="field-label">QUANTO VOCÊ QUER ENVIAR?</label>
+          <div class="amount-input"><input id="donation-amount" type="number" min="0.01" max="1000000" step="0.01" value="10" required /><span id="amount-token-label">USDC</span></div>
+          <div class="preset-row"><button type="button" class="preset-button" data-amount="5">5</button><button type="button" class="preset-button active" data-amount="10">10</button><button type="button" class="preset-button" data-amount="25">25</button><button type="button" class="preset-button" data-amount="50">50</button><button type="button" class="preset-button custom-preset">Outro valor</button></div>
+          <label class="field-label message-label" for="donation-note">DEIXE UMA MENSAGEM <span>opcional</span></label>
+          <textarea id="donation-note" maxlength="100" placeholder="Escreva algo legal para a marina..." rows="2"></textarea>
+          <label class="field-label network-label" for="token-select">MOEDA E REDE</label>
+          <div class="network-select"><span class="network-token">◉</span><span class="network-details"><b><select id="token-select" aria-label="Moeda de doação"><option value="USDC">USDC</option><option value="USDT">USDT</option></select></b><small>Polygon · taxa de rede paga em POL</small></span><span class="network-check">✓</span></div>
+          <label class="anonymous-option"><input id="anonymous" type="checkbox" /><span>Apoiar anonimamente</span></label>
+          <div id="recipient-warning" class="recipient-warning" role="status">O streamer ainda não configurou a carteira de recebimento.</div>
+          <button type="submit" class="submit-donation" id="submit-donation"><span id="submit-label">Apoiar com $10 USDC</span><span>↗</span></button>
+          <div class="secure-note"><span>◇</span> Transferência direta para a carteira do streamer</div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="studio-modal" aria-hidden="true">
+      <section class="modal studio-modal" role="dialog" aria-modal="true" aria-labelledby="studio-title">
+        <button class="modal-close" data-close-modal aria-label="Fechar">×</button>
+        <div class="modal-kicker"><span>✳</span> FERRAMENTAS DO CRIADOR</div>
+        <h2 id="studio-title">Seu studio, <em>suas regras.</em></h2>
+        <p class="modal-description">Configure como a comunidade vê e ouve o apoio que você recebe.</p>
+        <div class="studio-tabs"><button class="studio-tab active" data-studio-tab="alerts">Alertas</button><button class="studio-tab" data-studio-tab="goal">Meta da live</button></div>
+        <div class="studio-pane" id="alerts-pane">
+          <div class="setting-row"><div><b>Alertas de doação</b><small>Exibir na transmissão quando alguém apoiar</small></div><button class="toggle-switch enabled" id="alert-toggle" role="switch" aria-checked="true" aria-label="Ativar alertas"><span></span></button></div>
+          <label class="field-label" for="alert-threshold">VALOR MÍNIMO DO ALERTA</label>
+          <div class="setting-select"><span>A partir de</span><select id="alert-threshold"><option value="1">1 USDC</option><option value="5">5 USDC</option><option value="10" selected>10 USDC</option><option value="25">25 USDC</option></select></div>
+          <label class="field-label alert-style-label">ESTILO DO ALERTA</label>
+          <div class="alert-style-preview"><span class="style-star">✳</span><span><b>Valeu pelo apoio!</b><small>Nome + valor + mensagem</small></span><span class="style-selected">✓</span></div>
+          <label class="field-label wallet-config-label" for="creator-wallet">CARTEIRA PARA RECEBER APOIOS (POLYGON)</label>
+          <div class="wallet-config-row"><input class="studio-text-input" id="creator-wallet" type="text" spellcheck="false" placeholder="0x..." /><button class="preview-alert-button" id="save-settings" type="button">Salvar</button></div>
+          <div id="settings-error" class="settings-error" role="status"></div>
+          <button class="preview-alert-button" id="preview-alert">▶ Pré-visualizar alerta</button>
+        </div>
+        <div class="studio-pane hidden" id="goal-pane">
+          <label class="field-label" for="goal-title-input">NOME DA META</label>
+          <input class="studio-text-input" id="goal-title-input" value="Novo microfone" maxlength="36" />
+          <label class="field-label goal-input-label" for="goal-target-input">VALOR DA META (USDC)</label>
+          <input class="studio-text-input" id="goal-target-input" type="number" min="1" value="250" />
+          <button class="preview-alert-button" id="save-goal">Salvar meta</button>
+        </div>
+        <div class="studio-footnote"><span>●</span> As doações confirmadas são enviadas diretamente para sua carteira.</div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
