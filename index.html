@@ -28,9 +28,9 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
           <span class="notification-dot"></span>
         </button>
-        <button class="wallet-button" id="connect-wallet">
+        <button class="wallet-button" id="connect-wallet" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="3"></rect><path d="M3 10h18M16 15h.01"></path><path d="M6 6V4a2 2 0 0 1 2-2h10"></path></svg>
-          <span>Conectar carteira</span>
+          <span id="wallet-label">Conectar carteira</span>
         </button>
         <button class="avatar user-avatar" aria-label="Perfil de usuário">M</button>
       </div>
@@ -52,7 +52,7 @@
           <button class="channel-link"><span class="avatar channel-avatar avatar-pink">C</span><span class="channel-copy"><b>caio.gg</b><small>Valorant</small></span><span class="live-pip"></span></button>
         </div>
         <div class="sidebar-bottom">
-          <div class="network-status"><span class="status-pip"></span><span>Base network</span><span class="status-live">●</span></div>
+          <div class="network-status"><span class="status-pip"></span><span>Polygon network</span><span class="status-live">●</span></div>
           <button class="side-link creator-link" id="open-studio"><span class="side-icon">✳</span>Studio do streamer</button>
           <div class="sidebar-user"><span class="avatar user-avatar">M</span><span><b>marina.eth</b><small>Conta conectada</small></span><button aria-label="Mais opções">···</button></div>
         </div>
@@ -141,7 +141,7 @@
               <div class="chat-system"><span>✦</span> Bem-vindo ao chat! Seja gentil e divirta-se.</div>
               <div class="chat-message"><span class="chat-user purple-text">pixelpanda</span><span class="chat-colon">:</span> esse layout tá ficando incrível ✨</div>
               <div class="chat-message"><span class="chat-user orange-text">rafa_builds</span><span class="chat-colon">:</span> no ar em qual chain?</div>
-              <div class="chat-message"><span class="chat-user blue-text">devlucas</span><span class="chat-colon">:</span> Base, gas quase zero 🙌</div>
+              <div class="chat-message"><span class="chat-user blue-text">devlucas</span><span class="chat-colon">:</span> Polygon, gas baixo 🙌</div>
               <div class="chat-message"><span class="chat-user pink-text">luna.exe</span><span class="chat-colon">:</span> cheguei agora, oi gente!</div>
               <div class="chat-event"><span>✳</span> <b>0xmarina</b> apoiou a stream com <strong>5 USDC</strong></div>
               <div class="chat-message"><span class="chat-user green-text">nftnina</span><span class="chat-colon">:</span> doações chegando lisinho</div>
@@ -163,7 +163,7 @@
             <article class="featured-card"><div class="featured-thumb thumb-night"><span class="thumb-live"><i></i> AO VIVO</span><span class="thumb-art music-art">♫</span><span class="thumb-viewers">642 assistindo</span></div><div class="featured-meta"><span class="avatar mini-avatar avatar-blue">N</span><div><b>nina.wav</b><small>lofi + beats ao vivo 🎹</small></div><span class="featured-category">Música</span></div></article>
           </div>
         </section>
-        <footer class="footer"><span>© 2025 stablecast</span><span>Feito para comunidades, não para intermediários.</span><span>USDC na Base <i class="status-pip"></i></span></footer>
+        <footer class="footer"><span>© 2025 stablecast</span><span>Feito para comunidades, não para intermediários.</span><span>USDC e USDT na Polygon <i class="status-pip"></i></span></footer>
       </main>
     </div>
 
@@ -175,14 +175,16 @@
         <p class="modal-description">Sua doação chega direto à carteira da marina.eth. Sem intermediários.</p>
         <form id="donation-form">
           <label class="field-label">QUANTO VOCÊ QUER ENVIAR?</label>
-          <div class="amount-input"><input id="donation-amount" type="number" min="0.1" max="10000" step="0.1" value="10" required /><span>USDC</span></div>
+          <div class="amount-input"><input id="donation-amount" type="number" min="0.01" max="1000000" step="0.01" value="10" required /><span id="amount-token-label">USDC</span></div>
           <div class="preset-row"><button type="button" class="preset-button" data-amount="5">5</button><button type="button" class="preset-button active" data-amount="10">10</button><button type="button" class="preset-button" data-amount="25">25</button><button type="button" class="preset-button" data-amount="50">50</button><button type="button" class="preset-button custom-preset">Outro valor</button></div>
           <label class="field-label message-label" for="donation-note">DEIXE UMA MENSAGEM <span>opcional</span></label>
           <textarea id="donation-note" maxlength="100" placeholder="Escreva algo legal para a marina..." rows="2"></textarea>
-          <label class="field-label network-label">REDE DE PAGAMENTO</label>
-          <div class="network-select"><span class="network-token">◉</span><span><b>USDC</b><small>Base · taxa estimada &lt; $0.01</small></span><span class="network-check">✓</span></div>
-          <button type="submit" class="submit-donation" id="submit-donation"><span>Doar <b id="submit-amount">10</b> USDC</span><span>↗</span></button>
-          <div class="secure-note"><span>◇</span> Doação protegida por contrato inteligente <span class="demo-label">DEMO</span></div>
+          <label class="field-label network-label" for="token-select">MOEDA E REDE</label>
+          <div class="network-select"><span class="network-token">◉</span><span class="network-details"><b><select id="token-select" aria-label="Moeda de doação"><option value="USDC">USDC</option><option value="USDT">USDT</option></select></b><small>Polygon · taxa de rede paga em POL</small></span><span class="network-check">✓</span></div>
+          <label class="anonymous-option"><input id="anonymous" type="checkbox" /><span>Apoiar anonimamente</span></label>
+          <div id="recipient-warning" class="recipient-warning" role="status">O streamer ainda não configurou a carteira de recebimento.</div>
+          <button type="submit" class="submit-donation" id="submit-donation"><span id="submit-label">Apoiar com $10 USDC</span><span>↗</span></button>
+          <div class="secure-note"><span>◇</span> Transferência direta para a carteira do streamer</div>
         </form>
       </section>
     </div>
@@ -200,6 +202,9 @@
           <div class="setting-select"><span>A partir de</span><select id="alert-threshold"><option value="1">1 USDC</option><option value="5">5 USDC</option><option value="10" selected>10 USDC</option><option value="25">25 USDC</option></select></div>
           <label class="field-label alert-style-label">ESTILO DO ALERTA</label>
           <div class="alert-style-preview"><span class="style-star">✳</span><span><b>Valeu pelo apoio!</b><small>Nome + valor + mensagem</small></span><span class="style-selected">✓</span></div>
+          <label class="field-label wallet-config-label" for="creator-wallet">CARTEIRA PARA RECEBER APOIOS (POLYGON)</label>
+          <div class="wallet-config-row"><input class="studio-text-input" id="creator-wallet" type="text" spellcheck="false" placeholder="0x..." /><button class="preview-alert-button" id="save-settings" type="button">Salvar</button></div>
+          <div id="settings-error" class="settings-error" role="status"></div>
           <button class="preview-alert-button" id="preview-alert">▶ Pré-visualizar alerta</button>
         </div>
         <div class="studio-pane hidden" id="goal-pane">
@@ -209,7 +214,7 @@
           <input class="studio-text-input" id="goal-target-input" type="number" min="1" value="250" />
           <button class="preview-alert-button" id="save-goal">Salvar meta</button>
         </div>
-        <div class="studio-footnote"><span>●</span> As doações são enviadas diretamente para sua carteira.</div>
+        <div class="studio-footnote"><span>●</span> As doações confirmadas são enviadas diretamente para sua carteira.</div>
       </section>
     </div>
 
